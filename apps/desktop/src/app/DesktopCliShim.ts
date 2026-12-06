@@ -10,7 +10,9 @@ import { makeComponentLogger } from "./DesktopObservability.ts";
 // AppImage mounts change each run; the launcher must mount the image itself.
 const { logInfo, logWarning } = makeComponentLogger("desktop-cli-shim");
 
-export const MARKER = "Written by T3 Code: runs the desktop app's bundled t3 CLI.";
+export const MARKER = "Written by ek: runs the desktop app's bundled t3 CLI.";
+// 上游写过的 launcher 仍然指向旧安装；ek 覆盖安装时要接管它，否则 `t3` 会一直指向已删除的 app。
+const LEGACY_MARKERS = ["Written by T3 Code: runs the desktop app's bundled t3 CLI."];
 
 const SERVER_ENTRY = "apps/server/dist/bin.mjs";
 
@@ -189,11 +191,15 @@ export const install = Effect.gen(function* () {
 
   return yield* Effect.gen(function* () {
     const existing = yield* fs.readFileString(shimPath).pipe(Effect.option);
-    if (Option.isSome(existing) && !existing.value.includes(MARKER)) {
+    const existingText = Option.getOrUndefined(existing);
+    const ours =
+      existingText !== undefined &&
+      [MARKER, ...LEGACY_MARKERS].some((marker) => existingText.includes(marker));
+    if (existingText !== undefined && !ours) {
       yield* logWarning("leaving a t3 launcher the app did not write", { shimPath });
       return Option.none<string>();
     }
-    if (Option.getOrUndefined(existing) !== content) {
+    if (existingText !== content) {
       yield* fs.makeDirectory(path.dirname(shimPath), { recursive: true });
       // Unique per call: backend startup and the first-launch command install can race here.
       const staging = `${shimPath}.${process.pid}.${yield* Random.nextIntBetween(0, 0xffffff)}.tmp`;

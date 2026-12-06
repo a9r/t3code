@@ -15,8 +15,6 @@ import type { ProjectionStoreV2 } from "./ProjectionStore.ts";
 import type * as ProjectStore from "./ProjectStore.ts";
 
 const UNFINISHED_RUN_STATUSES = new Set(["queued", "preparing", "starting", "running", "waiting"]);
-// Failed stays out: errored sessions can keep streaming into the worktree.
-const STOPPED_SUBAGENT_STATUSES = new Set(["completed", "interrupted", "cancelled"]);
 
 export const SHARED_WORKSPACE_RESTORE_MESSAGE =
   "File restore requires an isolated worktree. This workspace may contain changes from another thread or a side chat. Rewind the conversation without restoring files instead, or delete side chats you no longer need.";
@@ -124,7 +122,7 @@ export const isCheckpointRestoreIsolated = Effect.fn("orchestrationV2.isCheckpoi
           // Native children can be runless; their completion lives on the parent's task record.
           if (
             otherThread.worktreePath === worktreePath &&
-            (STOPPED_SUBAGENT_STATUSES.has(otherThread.status) ||
+            (otherThread.status === "completed" ||
               (nativeSubagent && otherThread.status === "idle" && other.runs.length === 0)) &&
             otherThread.activeRunId === null &&
             !isLiveSubagentShell(otherThread) &&
@@ -144,13 +142,11 @@ export const isCheckpointRestoreIsolated = Effect.fn("orchestrationV2.isCheckpoi
                 candidate.id === taskNodeId && candidate.childThreadId === otherThread.id,
             );
             if (
-              task !== undefined &&
-              STOPPED_SUBAGENT_STATUSES.has(task.status) &&
+              task?.status === "completed" &&
               task.origin === (nativeSubagent ? "provider_native" : "app_owned")
             ) {
-              if (!nativeSubagent && task.status === "completed") continue;
-              // Runless shells omit background work, and a stop can leave tool work unsettled;
-              // inspect the raw records before restoring files.
+              if (!nativeSubagent) continue;
+              // Runless shells omit background work; inspect the raw records before restoring files.
               const { providerThreads, turnItems } = yield* projections.getThreadRecords(
                 otherThread.id,
                 ["providerThreads", "turnItems"],

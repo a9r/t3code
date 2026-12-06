@@ -5,7 +5,11 @@ import { resolveWebLocaleSelection } from "./locales";
 describe("resolveWebLocaleSelection", () => {
   it.each([
     ["system", ["zh-TW", "en-GB"], "en", undefined],
-    ["de", ["en-US"], "de", "de"],
+    ["en", ["en-GB"], "en", undefined],
+    // ek 只提供 en 与 zh 两种目录语言；其他选择回退到 en。
+    ["en", ["de-DE"], "en", "en"],
+    ["zh", ["en-US"], "zh", "zh"],
+    ["de", ["en-US"], "en", undefined],
   ] as const)("%s with browser languages %j", (language, browserLocales, catalog, formatting) => {
     expect(resolveWebLocaleSelection(language, browserLocales)).toEqual({
       catalogLocale: catalog,
@@ -16,7 +20,7 @@ describe("resolveWebLocaleSelection", () => {
   it("system follows the desktop OS languages over the pinned browser list", () => {
     const pinned = ["en-US", "fr-FR", "fr"];
     expect(resolveWebLocaleSelection("system", pinned, ["fr-FR", "fr"])).toEqual({
-      catalogLocale: "fr",
+      catalogLocale: "en",
       formattingLocale: undefined,
     });
     expect(resolveWebLocaleSelection("system", pinned, [])).toEqual({
@@ -24,8 +28,8 @@ describe("resolveWebLocaleSelection", () => {
       formattingLocale: undefined,
     });
     expect(resolveWebLocaleSelection("de", pinned, ["fr-FR"])).toEqual({
-      catalogLocale: "de",
-      formattingLocale: "de",
+      catalogLocale: "en",
+      formattingLocale: undefined,
     });
   });
 });
