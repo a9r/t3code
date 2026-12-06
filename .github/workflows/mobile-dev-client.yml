@@ -5,8 +5,8 @@ run-name: ${{ github.event_name == 'workflow_dispatch' && format('Dev client {0}
 # fingerprint and shares it through the native-client cache, the one
 # `vp run mobile:install` reads on every machine. Android builds with Gradle,
 # ccache, and pnpm state on a sticky disk; iOS builds on a macOS runner, so no
-# machine needs Xcode or an EAS build for it. Both clients build here: apps/mobile
-# (expo) and apps/mobile-nitro (nitro), each under its own fingerprint.
+# machine needs Xcode for it. Both clients build here: apps/mobile (expo) and
+# apps/mobile-nitro (nitro), each under its own fingerprint.
 #
 # - push to main: main's client is cached before anyone asks for it.
 # - workflow_dispatch: `mobile:install` starts this for the checkout's HEAD on a

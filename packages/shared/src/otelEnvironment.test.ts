@@ -221,36 +221,21 @@ describe("OtelEnvironment", () => {
 });
 
 describe("isRelayTracingEnabled", () => {
-  it("turns off for DO_NOT_TRACK, even when T3 telemetry is on", () => {
-    assert.isFalse(OtelEnvironment.isRelayTracingEnabled({ DO_NOT_TRACK: "1" }));
-    assert.isFalse(
-      OtelEnvironment.isRelayTracingEnabled({
-        DO_NOT_TRACK: "true",
-        T3CODE_TELEMETRY_ENABLED: "1",
-      }),
-    );
-    assert.isTrue(OtelEnvironment.isRelayTracingEnabled({ DO_NOT_TRACK: "0" }));
-    assert.isTrue(OtelEnvironment.isRelayTracingEnabled({ DO_NOT_TRACK: "" }));
+  // ek：中继追踪已禁用，任何环境变量组合都不能把它打开。
+  it("is always off", () => {
+    for (const env of [
+      {},
+      { DO_NOT_TRACK: "0" },
+      { T3CODE_TELEMETRY_ENABLED: "true" },
+      { OTEL_SDK_DISABLED: "false", T3CODE_OTEL_SDK_DISABLED: "false" },
+      { CI: "true", T3CODE_TELEMETRY_ENABLED: "true" },
+      { OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "https://user.example.test/v1/traces" },
+    ]) {
+      assert.isFalse(OtelEnvironment.isRelayTracingEnabled(env));
+    }
   });
 
-  it("defaults on and respects the T3CODE SDK override of the standard kill switch", () => {
-    assert.isTrue(OtelEnvironment.isRelayTracingEnabled({}));
-    assert.isFalse(OtelEnvironment.isRelayTracingEnabled({ OTEL_SDK_DISABLED: "true" }));
-    assert.isTrue(
-      OtelEnvironment.isRelayTracingEnabled({
-        OTEL_SDK_DISABLED: "true",
-        T3CODE_OTEL_SDK_DISABLED: "false",
-      }),
-    );
-    assert.isFalse(
-      OtelEnvironment.isRelayTracingEnabled({
-        OTEL_SDK_DISABLED: "false",
-        T3CODE_OTEL_SDK_DISABLED: "true",
-      }),
-    );
-  });
-
-  it.effect("product opt-out beats SDK enable without disabling user-configured tracing", () =>
+  it.effect("a user-configured OTLP endpoint still exports to that endpoint only", () =>
     Effect.gen(function* () {
       const env = {
         T3CODE_TELEMETRY_ENABLED: "false",

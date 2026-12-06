@@ -93,6 +93,20 @@ Retain the app and environment while iterating. At teardown, remove
 the disposable connection, close the AgentDevice session, call `device_close`,
 and stop only your backend and Metro processes.
 
+## Remove the dev client at teardown
+
+The dev client is `com.ek.app.dev`, a different package from the production app
+(`com.ek.app`) the user keeps. Leaving it installed puts a second ek icon on the
+home screen, so remove it when verification ends, before `device_close`:
+
+```bash
+vp run mobile:uninstall <ios|android> <device-id>
+```
+
+It is idempotent, keeps the cached artifact (the next install is instant), and
+touches no other package. Skip it only when the device is a pooled or remote
+session that is wiped on release, or when the user asks to keep the client.
+
 ## Accessibility audit
 
 For mobile UI changes, run the local `mobile:audit` CLI on the touched screens

@@ -16,6 +16,7 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as ServerConfig from "../config.ts";
+import { FORK_UPDATE_DISABLED_REASON } from "../forkUpdatePolicy.ts";
 import * as DesktopAppUpdate from "../desktopUpdate/DesktopAppUpdate.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as ProcessRunner from "../processRunner.ts";
@@ -199,7 +200,7 @@ it.layer(NodeServices.layer)("server self update", (it) => {
           ),
         });
         const failing = yield* selfUpdate
-          .update({ targetVersion: "1.1.0" })
+          .runUpstreamUpdate({ targetVersion: "1.1.0" })
           .pipe(Effect.flip, Effect.forkScoped);
         yield* Deferred.await(downloadFailed);
         // A 5xx is retried after 2, 4, then 8 seconds before the update gives up.
@@ -213,7 +214,9 @@ it.layer(NodeServices.layer)("server self update", (it) => {
         const path = yield* Path.Path;
         expect(yield* fs.readDirectory(path.join(baseDir, "runtime", "versions"))).toEqual([]);
         failDownload = false;
-        expect((yield* selfUpdate.update({ targetVersion: "1.1.0" })).updateId).toBe("launcher-id");
+        expect((yield* selfUpdate.runUpstreamUpdate({ targetVersion: "1.1.0" })).updateId).toBe(
+          "launcher-id",
+        );
         expect(order).toEqual(["extract", "preflight", "accept"]);
       }),
   );
@@ -225,7 +228,9 @@ it.layer(NodeServices.layer)("server self update", (it) => {
         launcherProtocol: 3,
       });
       yield* TestClock.setTime(5_000);
-      expect((yield* selfUpdate.update({ targetVersion: "1.1.0" })).updateId).toBe("launcher-id");
+      expect((yield* selfUpdate.runUpstreamUpdate({ targetVersion: "1.1.0" })).updateId).toBe(
+        "launcher-id",
+      );
       expect(preflightProtocols).toEqual(["3"]);
       // That launcher holds no lock between its servers; SSH launches wait on this marker instead.
       const fs = yield* FileSystem.FileSystem;
@@ -235,6 +240,35 @@ it.layer(NodeServices.layer)("server self update", (it) => {
           yield* fs.readFileString(path.join(baseDir, "runtime", "desktop-update-in-progress")),
         ),
       ).toEqual({ startedAt: 5_000, expiresAt: 65_000 });
+    }),
+  );
+
+  // regression: #5181 make remote updates rollback-safe
+  it.effect("rejects invalid versions and desktop-managed servers before staging", () =>
+    Effect.gen(function* () {
+      const web = yield* makeHarness();
+      expect(
+        (yield* web.selfUpdate.runUpstreamUpdate({ targetVersion: "latest" }).pipe(Effect.flip))
+          .reason,
+      ).toBe("'latest' is not an exact t3 version.");
+      const desktop = yield* makeHarness({ mode: "desktop" });
+      expect(
+        (yield* desktop.selfUpdate.runUpstreamUpdate({ targetVersion: "1.1.0" }).pipe(Effect.flip))
+          .reason,
+      ).toContain("desktop app");
+      expect([...web.order, ...desktop.order]).toEqual([]);
+    }),
+  );
+
+  // ek 不跟随上游发布通道：远程更新只会装回 ek。
+  it.effect("refuses every online update in this fork", () =>
+    Effect.gen(function* () {
+      for (const options of [{}, { mode: "desktop" as const }, { managed: true }]) {
+        const { selfUpdate, order, urls } = yield* makeHarness(options);
+        const error = yield* selfUpdate.update({ targetVersion: "1.1.0" }).pipe(Effect.flip);
+        expect(error.reason).toBe(FORK_UPDATE_DISABLED_REASON);
+        expect([...order, ...urls]).toEqual([]);
+      }
     }),
   );
 
@@ -257,8 +291,10 @@ it.layer(NodeServices.layer)("server self update", (it) => {
       });
       for (const harness of [service, desktop]) {
         expect(
-          (yield* harness.selfUpdate.update({ targetVersion: "1.1.0" }).pipe(Effect.flip)).reason,
-        ).toBe("Example Corp manages T3 Code updates.");
+          (yield* harness.selfUpdate
+            .runUpstreamUpdate({ targetVersion: "1.1.0" })
+            .pipe(Effect.flip)).reason,
+        ).toBe("Example Corp manages ek updates.");
       }
       expect([...service.order, ...desktop.order]).toEqual([]);
     }),
@@ -280,15 +316,18 @@ it.layer(NodeServices.layer)("server self update", (it) => {
         },
       });
       expect(
-        (yield* selfUpdate.update({ targetVersion: "1.2.0-nightly.20261028.1" }).pipe(Effect.flip))
-          .reason,
-      ).toBe("Example Corp manages T3 Code updates. Only stable releases can be installed.");
+        (yield* selfUpdate
+          .runUpstreamUpdate({ targetVersion: "1.2.0-nightly.20261028.1" })
+          .pipe(Effect.flip)).reason,
+      ).toBe("Example Corp manages ek updates. Only stable releases can be installed.");
       expect(order).toEqual([]);
       // The mirror lists only 1.1.0's archive.
-      expect((yield* selfUpdate.update({ targetVersion: "1.2.0" }).pipe(Effect.flip)).reason).toBe(
-        "Example Corp's update mirror has no t3@1.2.0 for this machine.",
+      expect(
+        (yield* selfUpdate.runUpstreamUpdate({ targetVersion: "1.2.0" }).pipe(Effect.flip)).reason,
+      ).toBe("Example Corp's update mirror has no t3@1.2.0 for this machine.");
+      expect((yield* selfUpdate.runUpstreamUpdate({ targetVersion: "1.1.0" })).updateId).toBe(
+        "launcher-id",
       );
-      expect((yield* selfUpdate.update({ targetVersion: "1.1.0" })).updateId).toBe("launcher-id");
       // The release comes from the policy's mirror, not GitHub.
       expect(urls.length).toBeGreaterThan(0);
       for (const url of urls)
@@ -311,7 +350,7 @@ it.layer(NodeServices.layer)("server self update", (it) => {
           commit: () => Effect.never,
         },
       });
-      const result = yield* selfUpdate.update({ targetVersion: "1.1.0" }, (stage) =>
+      const result = yield* selfUpdate.runUpstreamUpdate({ targetVersion: "1.1.0" }, (stage) =>
         Effect.sync(() => void stages.push(stage)),
       );
       expect(result).toEqual({ targetVersion: "1.2.0", method: "desktop-app" });
@@ -328,13 +367,16 @@ it.layer(NodeServices.layer)("server self update", (it) => {
         requestUpdate: () =>
           Deferred.succeed(requested, undefined).pipe(Effect.andThen(Deferred.await(accepted))),
       });
-      const first = yield* Effect.forkChild(selfUpdate.update({ targetVersion: "1.1.0" }), {
-        startImmediately: true,
-      });
-      yield* Deferred.await(requested);
-      expect((yield* selfUpdate.update({ targetVersion: "1.1.1" }).pipe(Effect.flip)).reason).toBe(
-        "A server update is already in progress.",
+      const first = yield* Effect.forkChild(
+        selfUpdate.runUpstreamUpdate({ targetVersion: "1.1.0" }),
+        {
+          startImmediately: true,
+        },
       );
+      yield* Deferred.await(requested);
+      expect(
+        (yield* selfUpdate.runUpstreamUpdate({ targetVersion: "1.1.1" }).pipe(Effect.flip)).reason,
+      ).toBe("A server update is already in progress.");
       yield* Deferred.succeed(accepted, "launcher-id");
       expect((yield* Fiber.join(first)).updateId).toBe("launcher-id");
     }),
@@ -343,12 +385,16 @@ it.layer(NodeServices.layer)("server self update", (it) => {
   it.effect("stages the runtime without asking the launcher to restart", () =>
     Effect.gen(function* () {
       const { selfUpdate, order } = yield* makeHarness();
-      expect(yield* selfUpdate.update({ targetVersion: "1.1.0", stageOnly: true })).toEqual({
+      expect(
+        yield* selfUpdate.runUpstreamUpdate({ targetVersion: "1.1.0", stageOnly: true }),
+      ).toEqual({
         targetVersion: "1.1.0",
         method: "boot-service",
       });
       expect(order).toEqual(["download", "extract", "preflight"]);
-      expect((yield* selfUpdate.update({ targetVersion: "1.1.0" })).updateId).toBe("launcher-id");
+      expect((yield* selfUpdate.runUpstreamUpdate({ targetVersion: "1.1.0" })).updateId).toBe(
+        "launcher-id",
+      );
       expect(order).toEqual(["download", "extract", "preflight", "preflight", "accept"]);
     }),
   );
@@ -366,9 +412,11 @@ it.layer(NodeServices.layer)("server self update", (it) => {
           }).pipe(Effect.andThen(Deferred.succeed(accepted, undefined)), Effect.as("launcher-id")),
       });
 
-      const consumed = yield* ServerSelfUpdate.updateProgressStream(selfUpdate, {
-        targetVersion: "1.1.0",
-      }).pipe(
+      // ek 的 update 恒拒绝；这条测试覆盖上游实现，生产路径不会调用。
+      const consumed = yield* ServerSelfUpdate.updateProgressStream(
+        { ...selfUpdate, update: selfUpdate.runUpstreamUpdate },
+        { targetVersion: "1.1.0" },
+      ).pipe(
         Stream.tap((event) =>
           event.type === "progress" && event.stage === "downloading"
             ? Deferred.succeed(sawDownloading, undefined)
@@ -380,16 +428,16 @@ it.layer(NodeServices.layer)("server self update", (it) => {
 
       yield* Deferred.await(sawDownloading);
       yield* Fiber.interrupt(consumed);
-      expect((yield* selfUpdate.update({ targetVersion: "1.2.0" }).pipe(Effect.flip)).reason).toBe(
-        "A server update is already in progress.",
-      );
+      expect(
+        (yield* selfUpdate.runUpstreamUpdate({ targetVersion: "1.2.0" }).pipe(Effect.flip)).reason,
+      ).toBe("A server update is already in progress.");
 
       yield* Deferred.succeed(releaseDownload, undefined);
       yield* Deferred.await(accepted);
       expect(order).toEqual(["download", "extract", "preflight", "accept"]);
-      expect((yield* selfUpdate.update({ targetVersion: "1.1.0" }).pipe(Effect.flip)).reason).toBe(
-        "A server update is already in progress.",
-      );
+      expect(
+        (yield* selfUpdate.runUpstreamUpdate({ targetVersion: "1.1.0" }).pipe(Effect.flip)).reason,
+      ).toBe("A server update is already in progress.");
     }),
   );
 });
@@ -443,7 +491,7 @@ it.layer(NodeServices.layer)("pruning runtimes on start", (it) => {
       if (input.servicePlistThroughLink) yield* fs.symlink(realHome, programHome);
       const program = path.join(programHome, "runtime", "versions", input.servicePlistStarts, "t3");
       yield* fs.writeFileString(
-        path.join(agentsDir, "com.t3tools.t3code.service.plist"),
+        path.join(agentsDir, "com.ek.app.service.plist"),
         `<plist><dict>\n<key>ProgramArguments</key>\n<array>\n<string>${program}</string>\n<string>__service-launcher</string>\n</array>\n</dict></plist>\n`,
       );
     }

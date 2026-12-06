@@ -152,7 +152,7 @@ const clientApps = {
     name: "expo",
     directory: "apps/mobile",
     packageName: "@t3tools/mobile",
-    bundleId: { ios: "com.t3tools.t3code.dev", android: "com.t3tools.t3code.dev" },
+    bundleId: { ios: "com.ek.app.dev", android: "com.ek.app.dev" },
     artifactNames: { ios: "T3CodeDev.app", android: "app-debug.apk" },
     variant: "development",
     install: "vp run mobile:install",
@@ -500,11 +500,6 @@ const decodeUpload = Schema.decodeUnknownEffect(
   ]),
 );
 const decodePart = Schema.decodeUnknownEffect(Schema.Struct({ etag: Schema.String }));
-const decodeEasBuilds = Schema.decodeUnknownEffect(
-  Schema.fromJsonString(
-    Schema.Array(Schema.Struct({ artifacts: Schema.Struct({ buildUrl: Schema.String }) })),
-  ),
-);
 
 interface RemoteCache {
   readonly url: string;
@@ -708,56 +703,13 @@ const publish = Effect.fn("nativeClient.publish")(function* (staging: string, ta
   yield* fs.rename(staging, target);
 });
 
-const easCli = "eas-cli@25.3.0";
-
-/** Xcode builds iOS locally; without it (Linux, or a Mac with no Xcode) EAS builds in the cloud. */
+/** Xcode builds iOS locally; ek has no cloud builder, so a Mac without Xcode cannot build it. */
 const hasXcode = Effect.gen(function* () {
   if ((yield* HostProcess.Platform) !== "darwin") return false;
   return yield* command("xcrun", ["--find", "xcodebuild"]).pipe(
     Effect.as(true),
     Effect.orElseSucceed(() => false),
   );
-});
-
-/** Without Xcode, EAS builds the same simulator client from this checkout. */
-const buildIosOnEas = Effect.fn("nativeClient.buildIosOnEas")(function* (staging: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  // Fail before any work when neither builder is available.
-  yield* command("npx", ["-y", easCli, "whoami"]).pipe(
-    Effect.mapError(
-      (cause) =>
-        new NativeClientError({
-          message:
-            "iOS builds need Xcode on macOS, or an EAS login (`npx eas-cli login`, or EXPO_TOKEN) to build in the cloud.",
-          cause,
-        }),
-    ),
-  );
-  yield* Console.error("No Xcode here; building the iOS simulator client on EAS (10-30 min).");
-  const [build] = yield* decodeEasBuilds(
-    yield* command("npx", [
-      "-y",
-      easCli,
-      "build",
-      "--platform",
-      "ios",
-      "--profile",
-      "development-simulator",
-      "--non-interactive",
-      "--wait",
-      "--json",
-    ]),
-  );
-  if (!build) return yield* new NativeClientError({ message: "EAS returned no build." });
-  const archive = path.join(staging, "eas-build.tar.gz");
-  yield* command("curl", ["-fsSL", "--retry", "3", "-o", archive, build.artifacts.buildUrl]);
-  yield* command("tar", ["-xzf", archive, "-C", staging]);
-  yield* fs.remove(archive);
-  const app = (yield* fs.readDirectory(staging)).find((name) => name.endsWith(".app"));
-  if (!app) return yield* new NativeClientError({ message: "The EAS build archive has no .app." });
-  const { ios } = (yield* ClientApp).artifactNames;
-  if (app !== ios) yield* fs.rename(path.join(staging, app), path.join(staging, ios));
 });
 
 const simulatorBuild = [
@@ -786,7 +738,11 @@ const buildExpo = Effect.fn("nativeClient.buildExpo")(function* (
     ["exec", "expo", "prebuild", "--clean", "--platform", platform, "--no-install"],
     true,
   ).pipe(Effect.asVoid);
-  if (platform === "ios" && !(yield* hasXcode)) return yield* buildIosOnEas(staging);
+  // ek 不接上游的 EAS 云构建：没有 Xcode 就直接报错，不要静默改走 expo.dev。
+  if (platform === "ios" && !(yield* hasXcode))
+    return yield* new NativeClientError({
+      message: "iOS builds need Xcode on macOS. ek has no cloud builder.",
+    });
   if (platform === "android") {
     yield* prebuildAndroid(app, prebuild);
     const android = path.join(app, "android");
@@ -1262,6 +1218,29 @@ const install = Effect.fn("nativeClient.install")(function* (
     yield* command("adb", ["-s", device, "reverse", "tcp:8081", "tcp:8081"]).pipe(Effect.ignore);
 });
 
+/**
+ * Remove the dev client again. Verification installs it beside the production app the user keeps
+ * (`com.ek.app.dev` and `com.ek.app` are different packages), so leaving it behind litters the
+ * home screen with a second ek icon. The artifact stays cached, so the next install is instant.
+ */
+export const uninstall = Effect.fn("nativeClient.uninstall")(function* (
+  platform: NativePlatform,
+  device: string,
+) {
+  const bundleId = (yield* ClientApp).bundleId[platform];
+  if (platform === "ios") {
+    yield* command("xcrun", ["simctl", "uninstall", device, bundleId]).pipe(
+      // A simulator without the client has nothing to remove.
+      Effect.catchTags({ NativeClientError: () => Effect.void }),
+    );
+    return;
+  }
+  yield* command("adb", ["-s", device, "uninstall", bundleId]).pipe(
+    Effect.catchTags({ NativeClientError: () => Effect.void }),
+  );
+  yield* command("adb", ["-s", device, "reverse", "--remove", "tcp:8081"]).pipe(Effect.ignore);
+});
+
 const reportTelemetry = Effect.fn("nativeClient.reportTelemetry")(
   function* (
     home: string,
@@ -1336,7 +1315,7 @@ const installIntoSession = Effect.fn("nativeClient.installIntoSession")(function
   // A session behind a gateway (a device pool) is reachable only with the config that opened it.
   const target = ["--session", session, ...(config ? ["--config", config] : [])];
   // Daemon variables in the shell (a device-pool login) override the config and authenticate
-  // as someone who does not hold this lease; T3 Code's own launcher drops them the same way.
+  // as someone who does not hold this lease; ek's own launcher drops them the same way.
   const agentDeviceEnvironment = config
     ? ["AGENT_DEVICE_DAEMON_BASE_URL", "AGENT_DEVICE_DAEMON_AUTH_TOKEN", "AGENT_DEVICE_CONFIG"]
     : [];
@@ -1449,13 +1428,19 @@ const main = Command.make(
     ),
     config: Flag.String("config").pipe(
       Flag.withDescription(
-        "With --session, the agent-device config the session was opened with (T3 Code's device_open returns it in targetArgs). Needed for a device pool behind a gateway.",
+        "With --session, the agent-device config the session was opened with (ek's device_open returns it in targetArgs). Needed for a device pool behind a gateway.",
       ),
       Flag.optional,
     ),
     prepare: Flag.Boolean("prepare").pipe(
       Flag.withDescription(
         "Fetch or build the client for this checkout without a device (Android: for --abi). Run it before leasing a device: a build can outlast the lease.",
+      ),
+      Flag.withDefault(false),
+    ),
+    uninstall: Flag.Boolean("uninstall").pipe(
+      Flag.withDescription(
+        "Remove the dev client from the device instead of installing it. Run it at teardown so the home screen keeps only the production app.",
       ),
       Flag.withDefault(false),
     ),
@@ -1480,8 +1465,20 @@ const main = Command.make(
     config,
     prepare,
     expectFingerprint,
+    uninstall: uninstallRequested,
   }) {
     const started = yield* Clock.currentTimeMillis;
+    if (uninstallRequested) {
+      if (mode !== "ensure" || Option.isSome(session))
+        return yield* new NativeClientError({
+          message:
+            "--uninstall removes a local device's client; use it with ensure and no --session.",
+        });
+      const target = yield* resolveDevice(platform, Option.getOrUndefined(requested));
+      yield* uninstall(platform, target.id);
+      yield* Console.error(`Removed the dev client from ${target.label} (${target.id}).`);
+      return yield* Console.log(yield* encodeOutput({ status: "uninstalled", device: target.id }));
+    }
     if (prepare) {
       if (mode !== "ensure" || Option.isSome(requested) || Option.isSome(session))
         return yield* new NativeClientError({

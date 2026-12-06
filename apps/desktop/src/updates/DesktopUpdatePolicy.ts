@@ -36,13 +36,22 @@ export const unmanagedUpdatePolicy: UpdatePolicy = {
   message: null,
 };
 
+// ek fork 不提供自动更新：没有自己的发布通道，继续检查会指向上游 T3 Code 的版本。
+const forkDisabledUpdatePolicy: UpdatePolicy = {
+  mode: "off",
+  feedUrl: undefined,
+  allowNightly: false,
+  message: null,
+};
+
 function resolveUpdatePolicy(document: ManagedPolicyDocument | undefined): UpdatePolicy {
+  // 托管策略不能重新打开更新：它只会从上游 T3 Code 的发布通道拉取，装回来会覆盖
+  // 这个 fork 的品牌与包名。升级走「重新编译 + 本地安装」。
   const updates = document?.limits?.updates;
-  if (document === undefined || updates === undefined) return unmanagedUpdatePolicy;
+  if (document === undefined || updates === undefined) return forkDisabledUpdatePolicy;
   return {
-    mode: updates.mode,
-    feedUrl: updates.feedUrl,
-    allowNightly: updates.allowNightly ?? true,
+    ...forkDisabledUpdatePolicy,
+    // 仍保留策略文案，让用户知道这台机器受托管。
     message: managedUpdatesMessage(document.organization),
   };
 }
@@ -76,7 +85,7 @@ const make = Effect.gen(function* () {
             mode: "off",
             feedUrl: undefined,
             allowNightly: false,
-            message: `Updates are off because T3 Code cannot use the managed policy at ${error.path}. Contact your administrator.`,
+            message: `Updates are off because ek cannot use the managed policy at ${error.path}. Contact your administrator.`,
           }),
         ),
     }),

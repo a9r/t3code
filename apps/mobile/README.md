@@ -140,38 +140,25 @@ node ../../scripts/mobile-native-static-check.ts
 
 The native lint task runs SwiftLint for Swift plus ktlint and detekt for Kotlin. Missing native tools are reported as warnings and skipped locally. CI installs the default toolset from `apps/mobile/Brewfile` before running the native checks.
 
-## EAS Builds
+## Builds are local only
 
-Preview and production variants use Expo fingerprinting so OTA updates only reach binaries with matching native dependencies, config plugins, and patches. CI uses the `preview:dev` profile to reuse a compatible native build when possible.
+This fork has no EAS project: `apps/mobile/eas.json` is gone, OTA updates are disabled in
+`app.config.ts`, and the `eas:*` scripts were removed. Build and install on this machine.
 
-The development variant uses `appVersion` to avoid recalculating the native fingerprint for each Metro launch manifest. `MOBILE_VERSION_POLICY` can override either default. If you distribute a custom Release build with the development identity and publish OTA updates to it, set `MOBILE_VERSION_POLICY=fingerprint` for both its build and updates. Changing the runtime policy requires a native rebuild for OTA matching; an existing dev client can still load local Metro bundles.
+The development variant uses `appVersion` so each Metro launch does not recompute the native
+fingerprint; preview and production use fingerprinting. `MOBILE_VERSION_POLICY` overrides either
+default.
 
-For preview or production EAS environments, set `T3CODE_CLERK_PUBLISHABLE_KEY`,
-`T3CODE_CLERK_JWT_TEMPLATE`, and `T3CODE_RELAY_URL`
-as EAS environment variables. Expo config maps the canonical values into the mobile build.
-
-Create a PR preview dev-client build manually:
+Android release APK, installed over adb:
 
 ```bash
-vp run eas:ios:preview:dev
+vp run android:release
 ```
 
-Create a cloud dev-client build:
+`android:prod` builds the production variant as a debug build, which still needs Metro.
+
+iOS release build (needs Xcode):
 
 ```bash
-vp run eas:ios:dev
-```
-
-Create a persistent preview build:
-
-```bash
-vp run eas:ios:preview
-```
-
-Android equivalents:
-
-```bash
-vp run eas:android:dev
-vp run eas:android:preview:dev
-vp run eas:android:preview
+vp run ios:release
 ```

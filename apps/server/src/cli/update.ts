@@ -45,6 +45,7 @@ import {
   SERVICE_LAUNCHER_PROTOCOL,
 } from "../cloud/serviceProtocol.ts";
 import { runStagedServicePreflight } from "../cloud/servicePreflight.ts";
+import { FORK_UPDATE_DISABLED_REASON } from "../forkUpdatePolicy.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import { managedUpdateMirror, managedUpdateRefusal } from "../policy/managedUpdates.ts";
 import * as ProcessRunner from "../processRunner.ts";
@@ -436,7 +437,7 @@ const belongsToBootService = Effect.fn("cli.update.belongs_to_boot_service")(fun
   return false;
 });
 
-export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
+export const runUpstreamUpdate = Effect.fn("cli.update.runUpstream")(function* (input: {
   readonly baseDir: string;
   readonly logsDir: string;
   readonly databasePath: string;
@@ -765,4 +766,14 @@ export const runUpdate = Effect.fn("cli.update.run")(function* (input: {
       `  A server started by hand is still running at ${foreground.origin} (pid ${foreground.pid}). Stop it and start it again to pick up ${targetVersion}.`,
     );
   }
+});
+
+/**
+ * ek 的版本升级走「重新编译 + 本地安装」。上游的更新通道只发布 T3 Code，
+ * 安装后会覆盖本 fork 的品牌、包名与更新策略。
+ */
+export const runUpdate = Effect.fn("cli.update.run")(function* (
+  _input: Parameters<typeof runUpstreamUpdate>[0],
+) {
+  return yield* new CliUpdateError({ reason: FORK_UPDATE_DISABLED_REASON });
 });

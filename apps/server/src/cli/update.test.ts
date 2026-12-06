@@ -24,6 +24,7 @@ import {
   readPosixLauncherTarget,
   resolveLauncherPath,
 } from "../cloud/pinnedRuntime.ts";
+import { FORK_UPDATE_DISABLED_REASON } from "../forkUpdatePolicy.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import {
@@ -31,6 +32,7 @@ import {
   resolveMirrorVersion,
   resolveNewestVersion,
   runUpdate,
+  runUpstreamUpdate,
 } from "./update.ts";
 
 // lsof listing one process, so prune sees a process list in which no runtime is running.
@@ -153,47 +155,22 @@ it.layer(NodeServices.layer)("t3 update under a managed policy", (it) => {
       ),
     );
 
-  it.effect("refuses to update when updates are off", () =>
+  // ek 不跟随上游发布通道：所有在线更新入口都直接拒绝。
+  it.effect("refuses online updates in this fork", () =>
     Effect.gen(function* () {
-      const error = yield* runWithPolicy({ mode: "off" });
-      assert.equal(error.message, "Example Corp manages T3 Code updates.");
-    }),
-  );
-
-  it.effect("refuses nightly releases when the policy disallows them", () =>
-    Effect.gen(function* () {
-      const byChannel = yield* runWithPolicy(
-        { mode: "auto", allowNightly: false },
-        { channel: "nightly" },
-      );
-      const byVersion = yield* runWithPolicy(
-        { mode: "auto", allowNightly: false },
-        { channel: "stable", requestedVersion: "1.2.0-nightly.20261028.1" },
-      );
-      for (const error of [byChannel, byVersion]) {
-        assert.equal(
-          error.message,
-          "Example Corp manages T3 Code updates. Only stable releases can be installed.",
-        );
+      for (const run of [
+        () => runWithPolicy({ mode: "auto" }),
+        () => runWithPolicy({ mode: "off" }),
+        () => runWithPolicy({ mode: "auto" }, { channel: "stable" }),
+        () =>
+          runWithPolicy(
+            { mode: "auto", feedUrl: "https://updates.example.com/t3code" },
+            { channel: "stable" },
+          ),
+      ]) {
+        const error = yield* run();
+        assert.equal(error.message, FORK_UPDATE_DISABLED_REASON);
       }
-    }),
-  );
-
-  it.effect("looks for updates on the policy's mirror, never the public releases", () =>
-    Effect.gen(function* () {
-      const requested: string[] = [];
-      const error = yield* runWithPolicy(
-        { mode: "auto", feedUrl: "https://updates.example.com/t3code" },
-        { channel: "stable" },
-        HttpClient.make((request) => {
-          requested.push(new URL(request.url).origin);
-          return Effect.succeed(
-            HttpClientResponse.fromWeb(request, new Response("", { status: 404 })),
-          );
-        }),
-      );
-      assert.include(error.message, "from Example Corp's update mirror");
-      assert.deepStrictEqual(requested, ["https://updates.example.com"]);
     }),
   );
 });
@@ -607,7 +584,7 @@ it.layer(NodeServices.layer)("t3 update checks the database before switching", (
         },
       });
 
-      const exit = yield* runUpdate({
+      const exit = yield* runUpstreamUpdate({
         baseDir,
         logsDir: baseDir,
         databasePath,

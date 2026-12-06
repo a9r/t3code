@@ -76,7 +76,7 @@ export default Alchemy.Stack(
       mobileLogsDataset: observability.mobileLogs.name,
       mobileMetricsDataset: observability.mobileMetrics.name,
       mobileSourceMapsBucket: observability.mobileSourceMaps.bucketName,
-      // The MOBILE_SOURCEMAPS_R2 secret for GitHub Actions and EAS Build.
+      // The MOBILE_SOURCEMAPS_R2 secret for the local mobile build's source map upload.
       mobileSourceMapsUploadCredentials,
     };
   }).pipe(Effect.provide(RelayWorker.layer)),

@@ -32,6 +32,7 @@ import * as DesktopAppUpdate from "../desktopUpdate/DesktopAppUpdate.ts";
 import * as DesktopUpdateMarker from "../desktopUpdate/DesktopUpdateMarker.ts";
 import { databaseMigrationHead } from "../persistence/databaseMigrationHead.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
+import { FORK_UPDATE_DISABLED_REASON } from "../forkUpdatePolicy.ts";
 import { managedUpdateMirror, managedUpdateRefusal } from "../policy/managedUpdates.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import {
@@ -67,6 +68,17 @@ export class ServerSelfUpdate extends Context.Service<
       requestId: string,
       onHandoffAccepted?: () => Effect.Effect<void>,
     ) => Effect.Effect<never, ServerSelfUpdateError>;
+    /**
+     * 上游的更新实现。本 fork 的 `update` 直接拒绝，这个字段只让测试继续覆盖上游
+     * 代码（rebase 时能发现上游改动），生产路径不会调用它。
+     */
+    readonly runUpstreamUpdate: (
+      input: ServerSelfUpdateInput,
+      reportProgress?: (
+        stage: ServerSelfUpdateProgressStage,
+      ) => Effect.Effect<void, ServerSelfUpdateError>,
+      onHandoffAccepted?: () => Effect.Effect<void>,
+    ) => Effect.Effect<ServerSelfUpdateResult, ServerSelfUpdateError>;
   }
 >()("t3/cloud/selfUpdate/ServerSelfUpdate") {}
 
@@ -169,8 +181,8 @@ export const make = Effect.fn("cloud.server_self_update.make")(function* () {
       databaseMigration: () => databaseMigrationHead(serverConfig.dbPath),
     });
 
-  const update: ServerSelfUpdate["Service"]["update"] = Effect.fn(
-    "cloud.server_self_update.update",
+  const runUpstreamUpdate: ServerSelfUpdate["Service"]["update"] = Effect.fn(
+    "cloud.server_self_update.runUpstream",
   )(function* (input, reportProgress = () => Effect.void, onHandoffAccepted = () => Effect.void) {
     const policyRefusal = managedUpdateRefusal(
       policy.document,
@@ -292,8 +304,16 @@ export const make = Effect.fn("cloud.server_self_update.make")(function* () {
     }).pipe(Effect.onError(() => Ref.set(inFlight, false)));
   });
 
+  // ek 不跟随上游发布通道：在线更新只会装回 T3 Code，升级改走重新编译安装。
+  const update: ServerSelfUpdate["Service"]["update"] = Effect.fn(
+    "cloud.server_self_update.update",
+  )(function* () {
+    return yield* failWith(FORK_UPDATE_DISABLED_REASON);
+  });
+
   return ServerSelfUpdate.of({
     update,
+    runUpstreamUpdate,
     commitDesktopUpdate: Effect.fn("ServerSelfUpdate.commitDesktopUpdate")(
       function (requestId, onHandoffAccepted) {
         return desktopAppUpdate.commit(requestId, onHandoffAccepted);
