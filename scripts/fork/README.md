@@ -56,6 +56,10 @@ cd apps/mobile  && ../../node_modules/.bin/vp test run --project unit --project 
 `BRAND_RULES` 是替换顺序，`ALLOW` 是需要保留上游原文的位置（每条都写了原因）。
 新增例外改这里，不要改生成的品牌提交。
 
+品牌会改变 MCP 工具列表的字节数，改完规则后按 `AgentContextBudget.test.ts` 的提示
+更新 `apps/server/src/provider/agentContextBudget.json`。回放夹具的 `.ndjson` 不在替换范围内，
+所以提供方握手里的客户端标识必须留在 `ALLOW` 里，否则逐帧比对会失配。
+
 ## 刻意保留上游的标识
 
 | 位置                                                                                                                         | 原因                                     |
@@ -64,7 +68,8 @@ cd apps/mobile  && ../../node_modules/.bin/vp test run --project unit --project 
 | `T3 Code (Dev)` / `T3 Code (Alpha)` 用户数据目录                                                                             | 识别已有安装，改了会丢失旧数据           |
 | `T3-Code-*.AppImage`、`T3-Mode-Limit`、`T3-Thread-Id` 等连字符标识                                                           | 历史产物名与协议字段                     |
 | `packages/source-control-github` 的 GitHub App 名称与安装链接                                                                | 上游注册的 OAuth App，改名会导致登录失败 |
-| `CODEX_CLIENT_NAME`、`agent_name_hint`                                                                                       | 发给提供方的客户端标识                   |
+| `CODEX_CLIENT_NAME`、`agent_name_hint`、Muse `clientInfo`                                                                    | 发给提供方的客户端标识                   |
+| `apps/server/scripts/acp-mock-agent.ts`                                                                                      | ACP 模拟端流量，与测试夹具逐字段比对     |
 | workflow DSL 的全局名 `T3`                                                                                                   | 用户脚本 API                             |
 | 模型提示词（`apps/server/src/triage`、`orchestration-v2/Adapters`、`mcp/toolkits`、`provider-core` 的 instructions/prompts） | 不属于界面文案                           |
 | `https://t3.codes` 下载、安装、隐私政策、`app.t3.codes` 托管链接                                                             | 目前没有 ek 域名，这些链接仍然可用       |

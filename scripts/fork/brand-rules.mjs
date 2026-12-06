@@ -138,6 +138,15 @@ export const ALLOW = [
     reason: "ChatGPT 登录参数断言，与浏览器发送的协议值保持一致",
   },
   {
+    file: /packages\/provider-muse\/src\/server\/sdk\.ts$/,
+    match: /clientInfo/,
+    reason: "Muse 握手身份；回放夹具逐帧比对上游客户端标识",
+  },
+  {
+    file: /apps\/server\/scripts\/acp-mock-agent\.ts$/,
+    reason: "ACP 模拟提供方的协议流量，与 Adapters 测试夹具逐字段比对",
+  },
+  {
     file: /apps\/server\/src\/workflows\/WorkflowRuntime(\.test)?\.ts$/,
     reason: "workflow DSL 注入的全局名 T3，属于用户脚本 API",
   },
