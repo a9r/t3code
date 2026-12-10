@@ -17,9 +17,26 @@ fork 只维护三类改动，其余一律跟随上游：
 
 品牌提交永远只有一个、且永远在最上面；同步时不要把它 rebase 进去，直接重建成新的。
 
+## 上游镜像
+
+完整历史放在本地裸镜像 `~/.cache/ek-upstream/t3code.git`，只有它访问 GitHub；
+项目里的 `upstream` 指向该镜像，并且只取 `main`，同步时不再受 GitHub 网络影响。
+
+```sh
+# 首次：只取 main，不拉 200 多个 agent 分支
+git init --bare ~/.cache/ek-upstream/t3code.git
+git -C ~/.cache/ek-upstream/t3code.git remote add origin https://github.com/pingdotgg/t3code.git
+git -C ~/.cache/ek-upstream/t3code.git config remote.origin.fetch '+refs/heads/main:refs/heads/main'
+git -C ~/.cache/ek-upstream/t3code.git config remote.origin.tagOpt --no-tags
+git -C ~/.cache/ek-upstream/t3code.git fetch origin
+
+git -C ~/.cache/ek-upstream/t3code.git fetch --prune origin   # 每次更新
+```
+
 ## 上游同步流程
 
 ```sh
+git -C ~/.cache/ek-upstream/t3code.git fetch --prune origin
 git fetch upstream
 git switch ek-base
 git rebase upstream/main              # 只重放语义提交
@@ -69,7 +86,6 @@ cd apps/mobile  && ../../node_modules/.bin/vp test run --project unit --project 
 | `T3-Code-*.AppImage`、`T3-Mode-Limit`、`T3-Thread-Id` 等连字符标识                                                           | 历史产物名与协议字段                     |
 | `packages/source-control-github` 的 GitHub App 名称与安装链接                                                                | 上游注册的 OAuth App，改名会导致登录失败 |
 | `CODEX_CLIENT_NAME`、`agent_name_hint`、Muse `clientInfo`                                                                    | 发给提供方的客户端标识                   |
-| `apps/server/scripts/acp-mock-agent.ts`                                                                                      | ACP 模拟端流量，与测试夹具逐字段比对     |
 | workflow DSL 的全局名 `T3`                                                                                                   | 用户脚本 API                             |
 | 模型提示词（`apps/server/src/triage`、`orchestration-v2/Adapters`、`mcp/toolkits`、`provider-core` 的 instructions/prompts） | 不属于界面文案                           |
 | `https://t3.codes` 下载、安装、隐私政策、`app.t3.codes` 托管链接                                                             | 目前没有 ek 域名，这些链接仍然可用       |
