@@ -20,6 +20,8 @@ const TEXT = { x: 65.3653, y: 37, width: 90.0622, height: 56.96 };
 // Decoration layers are still drawn in the original 128-canvas registration frame.
 const BACKDROP_TEXT = { x: 15.53, y: 37, width: 94.5, height: 57 };
 const WORDMARK_FRACTION = 0.48;
+const NOTIFICATION_CANVAS = 96;
+const NOTIFICATION_FRACTION = 2 / 3;
 const COMPOSER_CANVAS_PT = 1024;
 const SVG_DENSITY = 300;
 const OUTPUT_DIRECTORY = "apps/mobile/assets";
@@ -32,8 +34,9 @@ export class AndroidIconRenderError extends Schema.TaggedError<AndroidIconRender
 const placementTransform = (
   box: { x: number; y: number; width: number; height: number },
   size: number,
+  fraction = WORDMARK_FRACTION,
 ) => {
-  const scale = (size * WORDMARK_FRACTION) / box.width;
+  const scale = (size * fraction) / box.width;
   const tx = (size - box.width * scale) / 2 - box.x * scale;
   const ty = (size - box.height * scale) / 2 - box.y * scale;
   return `translate(${tx.toFixed(3)} ${ty.toFixed(3)}) scale(${scale.toFixed(4)})`;
@@ -91,6 +94,21 @@ const renderForeground = Effect.fn("androidIcons.renderForeground")(function* (
     "foreground",
     canvasSvg(size, `<g transform="${wordmarkTransform(size)}">${paths.join("")}</g>`),
     size,
+  );
+});
+
+const renderNotification = Effect.fn("androidIcons.renderNotification")(function* (
+  repositoryRoot: string,
+) {
+  const text = yield* readLayerSource(repositoryRoot, "prod", "text.svg");
+  const paths = text.match(/<path[^>]*\/>/g) ?? [];
+  return yield* rasterize(
+    "notification",
+    canvasSvg(
+      NOTIFICATION_CANVAS,
+      `<g transform="${placementTransform(TEXT, NOTIFICATION_CANVAS, NOTIFICATION_FRACTION)}">${paths.join("")}</g>`,
+    ),
+    NOTIFICATION_CANVAS,
   );
 });
 
@@ -168,6 +186,7 @@ const exportAndroidIcons = Effect.gen(function* () {
   const outputs = [
     ["android-icon-foreground.png", wordmark],
     ["android-icon-mark.png", wordmark],
+    ["android-notification-icon.png", yield* renderNotification(repositoryRoot)],
     [
       "android-icon-background-dev.png",
       yield* renderDevelopmentBackground(repositoryRoot, ADAPTIVE_CANVAS),

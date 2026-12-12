@@ -61,5 +61,7 @@ Android artwork is instead rendered from the same Icon Composer SVG sources by
   Android's monochrome themed icon
 - `apps/mobile/assets/android-icon-background-dev.png` and `-nightly.png`: full-bleed variant
   artwork (blueprint grid and annotations; night sky and clouds). Production uses a solid color.
+- `apps/mobile/assets/android-notification-icon.png`: the shared white wordmark centered on a
+  transparent 96px canvas for the status-bar notification icon.
 
 Rerun the export after changing a layer SVG.
