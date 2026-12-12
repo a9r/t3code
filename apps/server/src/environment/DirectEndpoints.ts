@@ -59,6 +59,15 @@ const isTailscaleInterface = (
   /^tailscale/i.test(name) ||
   entries.some((entry) => entry.family === "IPv6" && isTailnetHost(entry.address));
 
+// Other VPN clients on macOS put private IPv4 addresses on their own utun*
+// interfaces (198.18.0.0/15 for transparent tunnels). No client shares those.
+const isForeignTunnelInterface = (
+  name: string,
+  platform: NodeJS.Platform,
+  entries: ReadonlyArray<NodeOS.NetworkInterfaceInfo>,
+): boolean =>
+  platform === "darwin" && /^utun\d+$/.test(name) && !isTailscaleInterface(name, entries);
+
 export function resolveBoundEndpoints(input: {
   readonly platform: NodeJS.Platform;
   readonly host: string | undefined;
@@ -76,10 +85,12 @@ export function resolveBoundEndpoints(input: {
   );
   const addresses = isWildcardHost(input.host)
     ? Object.entries(input.interfaces)
-        .flatMap(([name, entries]) =>
-          isVirtualInterface(name, input.platform) || input.isolatedBridges?.has(name)
+        .flatMap(([name, entries = []]) =>
+          isVirtualInterface(name, input.platform) ||
+          input.isolatedBridges?.has(name) ||
+          isForeignTunnelInterface(name, input.platform, entries)
             ? []
-            : (entries ?? []),
+            : entries,
         )
         .filter(
           (entry) =>

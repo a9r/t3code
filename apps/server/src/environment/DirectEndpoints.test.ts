@@ -119,6 +119,42 @@ describe("resolveBoundEndpoints", () => {
     ]);
   });
 
+  it("skips macOS VPN tunnels but keeps a Tailscale utun", () => {
+    expect(
+      resolveBoundEndpoints({
+        platform: "darwin",
+        host: "0.0.0.0",
+        port: 3773,
+        interfaces: INTERFACES,
+      }),
+    ).toEqual([
+      { kind: "lan", httpBaseUrl: "http://192.168.1.10:3773/" },
+      { kind: "tailnet", httpBaseUrl: "http://100.101.102.103:3773/" },
+    ]);
+
+    const interfaces = {
+      ...INTERFACES,
+      utun4: [
+        {
+          address: "198.18.0.0",
+          netmask: "255.255.255.252",
+          family: "IPv4" as const,
+          mac: "00:00:00:00:00:00",
+          internal: false,
+          cidr: "198.18.0.0/30",
+        },
+      ],
+    };
+    expect(
+      resolveBoundEndpoints({
+        platform: "darwin",
+        host: "0.0.0.0",
+        port: 3773,
+        interfaces,
+      }),
+    ).toEqual([{ kind: "lan", httpBaseUrl: "http://192.168.1.10:3773/" }]);
+  });
+
   it("skips container and VM networks, which only this machine reaches", () => {
     const interfaces = {
       ...INTERFACES,
