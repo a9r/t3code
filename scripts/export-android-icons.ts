@@ -14,7 +14,11 @@ import sharp from "sharp";
 type IconVariant = "dev" | "nightly" | "prod";
 
 const ADAPTIVE_CANVAS = 432;
-const TEXT = { x: 15.53, y: 37, width: 94.5, height: 57 };
+// renderForeground keeps only the <path> elements, dropping text.svg's wrapper <g>,
+// so the wordmark must be centered on the raw path bounds.
+const TEXT = { x: 65.3653, y: 37, width: 90.0622, height: 56.96 };
+// Decoration layers are still drawn in the original 128-canvas registration frame.
+const BACKDROP_TEXT = { x: 15.53, y: 37, width: 94.5, height: 57 };
 const WORDMARK_FRACTION = 0.48;
 const COMPOSER_CANVAS_PT = 1024;
 const SVG_DENSITY = 300;
@@ -25,12 +29,17 @@ export class AndroidIconRenderError extends Schema.TaggedError<AndroidIconRender
   { layer: Schema.String, cause: Schema.Defect() },
 ) {}
 
-const wordmarkTransform = (size: number) => {
-  const scale = (size * WORDMARK_FRACTION) / TEXT.width;
-  const tx = (size - TEXT.width * scale) / 2 - TEXT.x * scale;
-  const ty = (size - TEXT.height * scale) / 2 - TEXT.y * scale;
+const placementTransform = (
+  box: { x: number; y: number; width: number; height: number },
+  size: number,
+) => {
+  const scale = (size * WORDMARK_FRACTION) / box.width;
+  const tx = (size - box.width * scale) / 2 - box.x * scale;
+  const ty = (size - box.height * scale) / 2 - box.y * scale;
   return `translate(${tx.toFixed(3)} ${ty.toFixed(3)}) scale(${scale.toFixed(4)})`;
 };
+
+const wordmarkTransform = (size: number) => placementTransform(TEXT, size);
 
 const canvasSvg = (size: number, inner: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" fill="none">${inner}</svg>`;
@@ -94,7 +103,10 @@ const renderDevelopmentBackground = Effect.fn("androidIcons.renderDevelopmentBac
     const background = yield* rasterize("dev-background", fullBleed(paper), size);
     const overlay = yield* rasterize(
       "dev-annotations",
-      canvasSvg(size, `${defs}<g transform="${wordmarkTransform(size)}">${body}</g>`),
+      canvasSvg(
+        size,
+        `${defs}<g transform="${placementTransform(BACKDROP_TEXT, size)}">${body}</g>`,
+      ),
       size,
     );
     return yield* composite("dev-background", background, [{ input: overlay }]);
