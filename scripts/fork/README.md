@@ -1,6 +1,6 @@
-# ek fork 维护
+# 3k fork 维护
 
-本目录存放把上游 [pingdotgg/t3code](https://github.com/pingdotgg/t3code) 变成 ek 分支的规则与工具。
+本目录存放把上游 [pingdotgg/t3code](https://github.com/pingdotgg/t3code) 变成 3k 品牌分支的规则与工具。
 fork 只维护三类改动，其余一律跟随上游：
 
 1. **品牌**：由 `apply-brand.mjs` 生成，不手工提交。
@@ -45,7 +45,7 @@ old=$(git rev-parse HEAD)
 git reset --hard ek-base
 node scripts/fork/apply-brand.mjs --zh-from="$old"   # 品牌 + 应用标识 + 仅中英文 + 重建 GT 目录
 git add -A
-git commit -m "chore(fork): 重新应用 ek 品牌"
+git commit -m "chore(fork): 重新应用 3k 品牌"
 ```
 
 `apply-brand.mjs` 会：替换 `T3 Code` / `T3` / `com.t3tools.*`（跳过 `ALLOW`、连字符标识与 `T3 Chat`），
@@ -55,7 +55,7 @@ git commit -m "chore(fork): 重新应用 ek 品牌"
 冲突处理：
 
 - **品牌文件**不要手工合并，`ek-base` 上本来就不该有品牌改动。
-- **图标等二进制**保留 ek 版本：冲突时用 `git checkout --theirs -- <path>`。
+- **图标等二进制**保留 3k 版本：冲突时用 `git checkout --theirs -- <path>`。
 - **去遥测/去云端提交**冲突按行为取舍，并用测试锁定。
 
 完成后校验：
@@ -88,7 +88,7 @@ cd apps/mobile  && ../../node_modules/.bin/vp test run --project unit --project 
 | `CODEX_CLIENT_NAME`、`agent_name_hint`、Muse `clientInfo`                                                                    | 发给提供方的客户端标识                   |
 | workflow DSL 的全局名 `T3`                                                                                                   | 用户脚本 API                             |
 | 模型提示词（`apps/server/src/triage`、`orchestration-v2/Adapters`、`mcp/toolkits`、`provider-core` 的 instructions/prompts） | 不属于界面文案                           |
-| `https://t3.codes` 下载、安装、隐私政策、`app.t3.codes` 托管链接                                                             | 目前没有 ek 域名，这些链接仍然可用       |
+| `https://t3.codes` 下载、安装、隐私政策、`app.t3.codes` 托管链接                                                             | 目前没有 3k 域名，这些链接仍然可用       |
 | `apps/marketing`                                                                                                             | 不参与桌面端和移动端构建                 |
 
 ## 已关闭的行为

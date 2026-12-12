@@ -76,23 +76,17 @@ export const PATTERNS = [
   { id: "upstream-domain", pattern: /\bt3\.codes\b/g, level: "warn" },
 ];
 
-// 按顺序执行；`T3 Code` 必须先于裸 `T3`，否则会得到 “ek Code”。
-// `ek` 读作元音开头，替换后要顺手修正英文冠词。
+// 按顺序执行；`T3 Code` 必须先于裸 `T3`，否则会得到 “3k Code”。
 export const BRAND_RULES = [
   { pattern: /com\.t3tools\.t3code/g, replacement: "com.ek.app" },
   { pattern: /com\.t3tools\.T3Code/g, replacement: "com.ek.app" },
-  { pattern: /\bT3 Code\b/g, replacement: "ek" },
+  { pattern: /\bT3 Code\b/g, replacement: "3k" },
   // URL/表单编码里的品牌名（标识里没有空格，前面的规则匹配不到）。
-  { pattern: /T3\+Code\b/g, replacement: "ek" },
-  { pattern: /T3%20Code\b/g, replacement: "ek" },
+  { pattern: /T3\+Code\b/g, replacement: "3k" },
+  { pattern: /T3%20Code\b/g, replacement: "3k" },
   // 连字符包住的是协议字段与产物名（T3-Code.AppImage、T3-Mode-Limit、T3-Thread-Id），不能改；
   // 点号后接大写字母的是域名（测试里的 CLERK.T3.CODES）；T3 Chat 是上游付费服务名。
-  { pattern: /(?<![\w-])T3(?![\w-])(?! Chat)(?!\.[A-Z]{2,})/g, replacement: "ek" },
-  { pattern: /\bA ek\b/g, replacement: "An ek" },
-  { pattern: /\ba ek\b/g, replacement: "an ek" },
-  // 字符串里的换行是转义序列（`\n`），`a` 前面因此没有词边界。
-  { pattern: /(\\r?\\n)A ek\b/g, replacement: "$1An ek" },
-  { pattern: /(\\r?\\n)a ek\b/g, replacement: "$1an ek" },
+  { pattern: /(?<![\w-])T3(?![\w-])(?! Chat)(?!\.[A-Z]{2,})/g, replacement: "3k" },
 ];
 
 // 这些位置保留上游原文是刻意的；每条都要写明原因，避免后来者“顺手修好”。
@@ -158,6 +152,11 @@ export const ALLOW = [
   {
     file: /apps\/server\/src\/workflows\/WorkflowRuntime(\.test)?\.ts$/,
     reason: "workflow DSL 注入的全局名 T3，属于用户脚本 API",
+  },
+  {
+    file: /scripts\/scenarios\//,
+    match: /\bT3(?:\.\w|\s+extends\b)|\{\s*t3:\s*T3\s*\}|:\s*T3\b|import type \{[^}]*\bT3\b/,
+    reason: "e2e 场景里的 workflow DSL 全局名与状态类型，不是品牌文案",
   },
   {
     file: /apps\/server\/src\/cli\/update\.ts$/,

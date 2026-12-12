@@ -73,7 +73,7 @@ const RELEASE_ASSETS = {
 
 const VARIANT_CONFIG = {
   development: {
-    appName: "ek Dev",
+    appName: "3k Dev",
     scheme: "t3code-dev",
     iosBundleIdentifier: "com.ek.app.dev",
     androidPackage: "com.ek.app.dev",
@@ -81,7 +81,7 @@ const VARIANT_CONFIG = {
     assets: DEVELOPMENT_ASSETS,
   },
   preview: {
-    appName: "ek Preview",
+    appName: "3k Preview",
     scheme: "t3code-preview",
     iosBundleIdentifier: "com.ek.app.preview",
     androidPackage: "com.ek.app.preview",
@@ -89,7 +89,7 @@ const VARIANT_CONFIG = {
     assets: PREVIEW_ASSETS,
   },
   production: {
-    appName: "ek",
+    appName: "3k",
     scheme: "t3code",
     iosBundleIdentifier: "com.ek.app",
     androidPackage: "com.ek.app",
@@ -142,7 +142,7 @@ const widgetsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
       {
         name: "SubscriptionUsage",
         displayName: "Subscription usage",
-        description: "Subscription quotas from your connected ek environments.",
+        description: "Subscription quotas from your connected 3k environments.",
         ios: {
           configuration: {
             title: "Subscription usage",
@@ -194,7 +194,7 @@ const widgetsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
       {
         name: "AgentActivity",
         displayName: "Agent Activity",
-        description: "Shows the current state of active ek agents.",
+        description: "Shows the current state of active 3k agents.",
         android: null,
         ios: {
           supportedFamilies: ["systemSmall", "systemMedium", "accessoryRectangular"],
@@ -247,8 +247,8 @@ const config: ExpoConfig = {
   icon: variant.assets.appIcon,
   userInterfaceStyle: "automatic",
   updates: {
-    // ek 不接上游的 EAS 更新通道：u.expo.dev/d763fcb8-… 是 pingdotgg 的项目，
-    // OTA 拉下来的是 ek 的 bundle。手机版只通过 adb 重装本机编译的 APK。
+    // 3k 不接上游的 EAS 更新通道：u.expo.dev/d763fcb8-… 是 pingdotgg 的项目，
+    // OTA 拉下来的是 3k 的 bundle。手机版只通过 adb 重装本机编译的 APK。
     enabled: false,
     url: undefined,
     checkAutomatically: "NEVER",
@@ -279,11 +279,11 @@ const config: ExpoConfig = {
         NSAllowsArbitraryLoads: true,
       },
       NSLocalNetworkUsageDescription:
-        "Allow ek to connect to ek servers on your local network or tailnet.",
+        "Allow 3k to connect to 3k servers on your local network or tailnet.",
       // Built with the iOS 27 SDK, only view controllers can hide or style the status bar.
       UIViewControllerBasedStatusBarAppearance: true,
       NSPhotoLibraryAddUsageDescription:
-        "Allow ek to save images and videos to your photo library.",
+        "Allow 3k to save images and videos to your photo library.",
       // System picture in picture needs background audio to start and survive outside the app.
       UIBackgroundModes: ["audio"],
       ITSAppUsesNonExemptEncryption: false,
@@ -408,7 +408,7 @@ const config: ExpoConfig = {
     [
       "expo-audio",
       {
-        microphonePermission: "Allow ek to use your microphone for voice input.",
+        microphonePermission: "Allow 3k to use your microphone for voice input.",
         recordAudioAndroid: true,
         enableBackgroundPlayback: true,
         enableBackgroundRecording: false,
@@ -429,7 +429,7 @@ const config: ExpoConfig = {
       {
         photosPermission: false,
         // `false` makes this plugin add RECORD_AUDIO to blockedPermissions, breaking Android dictation.
-        microphonePermission: "Allow ek to use your microphone for voice input.",
+        microphonePermission: "Allow 3k to use your microphone for voice input.",
       },
     ],
     [
@@ -498,7 +498,7 @@ const config: ExpoConfig = {
     EXPO_PUBLIC_CLERK_GOOGLE_ANDROID_CLIENT_ID: repoEnv.EXPO_PUBLIC_CLERK_GOOGLE_ANDROID_CLIENT_ID,
     EXPO_PUBLIC_CLERK_GOOGLE_IOS_URL_SCHEME: repoEnv.EXPO_PUBLIC_CLERK_GOOGLE_IOS_URL_SCHEME,
     observability: {
-      // ek 不默认外发移动端追踪；只有显式提供自己的 OTLP 端点时才会导出。
+      // 3k 不默认外发移动端追踪；只有显式提供自己的 OTLP 端点时才会导出。
       tracesUrl: repoEnv.EXPO_PUBLIC_OTLP_TRACES_URL ?? null,
       tracesDataset: repoEnv.EXPO_PUBLIC_OTLP_TRACES_DATASET ?? null,
       tracesToken: repoEnv.EXPO_PUBLIC_OTLP_TRACES_TOKEN ?? null,
@@ -511,7 +511,7 @@ const config: ExpoConfig = {
       observe: { endpointUrl: observeEndpointUrl },
     },
   },
-  // 上游的 EAS 账号；ek 构建在本机完成，不需要。
+  // 上游的 EAS 账号；3k 构建在本机完成，不需要。
   owner: undefined,
   experiments: {
     // Metro only runs babel-plugin-react-compiler when this is set; see src/reactCompilerCoverage.test.ts.

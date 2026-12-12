@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 把上游源码改造成 ek 版本：品牌文案、应用标识、语言裁剪，并重建 GT 目录。
+// 把上游源码改造成 3k 版本：品牌文案、应用标识、语言裁剪，并重建 GT 目录。
 // 同步流程：rebase 语义提交 → 本脚本 → 提交 → brand-check 与测试。
 // 用法：node scripts/fork/apply-brand.mjs [--zh-from=<git-ref>]（回填中文的旧目录版本，默认 HEAD）
 
@@ -132,7 +132,7 @@ const ensureLintProperNouns = async () => {
   const file = "oxlint-plugin-t3code/rules/no-untranslated-copy.ts";
   const absolute = NodePath.join(ROOT, file);
   const text = await NodeFSP.readFile(absolute, "utf8");
-  if (text.includes('"ek Connect"')) return false;
+  if (text.includes('"3k Connect"')) return false;
   const marker = 'const PROPER_NOUNS = [\n  "T3 Code",\n  "T3 Connect",';
   if (!text.includes(marker)) {
     throw new Error(`${file}: 找不到 PROPER_NOUNS 的 T3 Code/T3 Connect 条目，请手动更新`);
@@ -141,7 +141,7 @@ const ensureLintProperNouns = async () => {
     absolute,
     text.replace(
       marker,
-      'const PROPER_NOUNS = [\n  "ek",\n  "ek Connect",\n  // T3 Chat is the upstream paid subscription that funds extra tunnels; keep its name.',
+      'const PROPER_NOUNS = [\n  "3k",\n  "3k Connect",\n  // T3 Chat is the upstream paid subscription that funds extra tunnels; keep its name.',
     ),
   );
   return true;

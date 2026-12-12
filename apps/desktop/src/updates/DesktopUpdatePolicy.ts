@@ -36,7 +36,7 @@ export const unmanagedUpdatePolicy: UpdatePolicy = {
   message: null,
 };
 
-// ek fork 不提供自动更新：没有自己的发布通道，继续检查会指向上游 T3 Code 的版本。
+// 3k fork 不提供自动更新：没有自己的发布通道，继续检查会指向上游 T3 Code 的版本。
 const forkDisabledUpdatePolicy: UpdatePolicy = {
   mode: "off",
   feedUrl: undefined,
@@ -85,7 +85,7 @@ const make = Effect.gen(function* () {
             mode: "off",
             feedUrl: undefined,
             allowNightly: false,
-            message: `Updates are off because ek cannot use the managed policy at ${error.path}. Contact your administrator.`,
+            message: `Updates are off because 3k cannot use the managed policy at ${error.path}. Contact your administrator.`,
           }),
         ),
     }),

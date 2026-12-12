@@ -176,7 +176,7 @@ const exporter = (name: string): Config.Config<Setting<Exporter>> =>
         ? { value }
         : {
             value,
-            warning: `${name} names ${ignored.join(", ")}, which ek does not export to, so ${ignored.length === 1 ? "it was" : "they were"} ignored`,
+            warning: `${name} names ${ignored.join(", ")}, which 3k does not export to, so ${ignored.length === 1 ? "it was" : "they were"} ignored`,
           };
     }),
   );
@@ -319,7 +319,7 @@ export const load: Effect.Effect<OtelEnvironment> = Config.all({
 );
 
 /**
- * ek 不向中继外发任何追踪。中继追踪只对 ek Connect 有意义，而这个 fork 不使用它，
+ * 3k 不向中继外发任何追踪。中继追踪只对 3k Connect 有意义，而这个 fork 不使用它，
  * 所以无论环境变量怎么写都恒为 false；保留导出是为了不改动调用点。
  */
 export const isRelayTracingEnabled = (_env: Readonly<Record<string, string | undefined>>) => false;

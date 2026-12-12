@@ -10,9 +10,12 @@ import { makeComponentLogger } from "./DesktopObservability.ts";
 // AppImage mounts change each run; the launcher must mount the image itself.
 const { logInfo, logWarning } = makeComponentLogger("desktop-cli-shim");
 
-export const MARKER = "Written by ek: runs the desktop app's bundled t3 CLI.";
-// 上游写过的 launcher 仍然指向旧安装；ek 覆盖安装时要接管它，否则 `t3` 会一直指向已删除的 app。
-const LEGACY_MARKERS = ["Written by T3 Code: runs the desktop app's bundled t3 CLI."];
+export const MARKER = "Written by 3k: runs the desktop app's bundled t3 CLI.";
+// 上游和旧版本写过的 launcher 仍然指向旧安装；3k 覆盖安装时要接管它，否则 `t3` 会一直指向已删除的 app。
+const LEGACY_MARKERS = [
+  "Written by T3 Code: runs the desktop app's bundled t3 CLI.",
+  "Written by ek: runs the desktop app's bundled t3 CLI.",
+];
 
 const SERVER_ENTRY = "apps/server/dist/bin.mjs";
 

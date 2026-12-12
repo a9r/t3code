@@ -109,8 +109,8 @@ const WHOLE_TEXT_NAMES = new Set([
 
 // Names shown as-is in every language. Removed from the text before looking for words.
 const PROPER_NOUNS = [
-  "ek",
-  "ek Connect",
+  "3k",
+  "3k Connect",
   // T3 Chat is the upstream paid subscription that funds extra tunnels; keep its name.
   "T3 Chat",
   "GitHub",

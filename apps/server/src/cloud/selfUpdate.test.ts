@@ -294,7 +294,7 @@ it.layer(NodeServices.layer)("server self update", (it) => {
           (yield* harness.selfUpdate
             .runUpstreamUpdate({ targetVersion: "1.1.0" })
             .pipe(Effect.flip)).reason,
-        ).toBe("Example Corp manages ek updates.");
+        ).toBe("Example Corp manages 3k updates.");
       }
       expect([...service.order, ...desktop.order]).toEqual([]);
     }),
@@ -319,7 +319,7 @@ it.layer(NodeServices.layer)("server self update", (it) => {
         (yield* selfUpdate
           .runUpstreamUpdate({ targetVersion: "1.2.0-nightly.20261028.1" })
           .pipe(Effect.flip)).reason,
-      ).toBe("Example Corp manages ek updates. Only stable releases can be installed.");
+      ).toBe("Example Corp manages 3k updates. Only stable releases can be installed.");
       expect(order).toEqual([]);
       // The mirror lists only 1.1.0's archive.
       expect(
@@ -412,7 +412,7 @@ it.layer(NodeServices.layer)("server self update", (it) => {
           }).pipe(Effect.andThen(Deferred.succeed(accepted, undefined)), Effect.as("launcher-id")),
       });
 
-      // ek 的 update 恒拒绝；这条测试覆盖上游实现，生产路径不会调用。
+      // 3k 的 update 恒拒绝；这条测试覆盖上游实现，生产路径不会调用。
       const consumed = yield* ServerSelfUpdate.updateProgressStream(
         { ...selfUpdate, update: selfUpdate.runUpstreamUpdate },
         { targetVersion: "1.1.0" },

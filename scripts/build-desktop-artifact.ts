@@ -2808,8 +2808,8 @@ export function resolvePackageManagerUserAgent(packageManager: string): string {
 
 export function resolveDesktopProductName(version: string): string {
   return resolveDesktopUpdateChannel(version) === "nightly"
-    ? "ek (Nightly)"
-    : (desktopPackageJson.productName ?? "ek");
+    ? "3k (Nightly)"
+    : (desktopPackageJson.productName ?? "3k");
 }
 
 export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
@@ -2832,7 +2832,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     afterPack: (yield* Path.Path).join(yield* RepoRoot, "scripts/prepare-server-compile-cache.cjs"),
     appId: DESKTOP_APP_ID,
     productName: resolveDesktopProductName(version),
-    artifactName: "ek-${version}-${arch}.${ext}",
+    artifactName: "3k-${version}-${arch}.${ext}",
     electronLanguages: [...DESKTOP_ELECTRON_LANGUAGES],
     // runAsNode stays on: the app starts its server, helpers and the `t3` shim by running this
     // binary as Node, and that mode still accepts inspector flags.
@@ -2901,22 +2901,22 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
         // macOS 26 offers Messages/Mail codes in every text field unless opted out.
         NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac: true,
         NSLocalNetworkUsageDescription:
-          "ek connects to devices on your local network for remote environments and commands run by terminals and coding agents.",
-        NSCalendarsUsageDescription: "Commands you run in ek may need access to your calendars.",
+          "3k connects to devices on your local network for remote environments and commands run by terminals and coding agents.",
+        NSCalendarsUsageDescription: "Commands you run in 3k may need access to your calendars.",
         NSCalendarsFullAccessUsageDescription:
-          "Commands you run in ek may need to read and write your calendar events.",
+          "Commands you run in 3k may need to read and write your calendar events.",
         NSCalendarsWriteOnlyAccessUsageDescription:
-          "Commands you run in ek may need to add events to your calendars.",
+          "Commands you run in 3k may need to add events to your calendars.",
         NSScreenCaptureUsageDescription:
-          "ek captures the active window when you use the window capture shortcut.",
+          "3k captures the active window when you use the window capture shortcut.",
         NSCameraUsageDescription:
-          "ek lets commands run by terminals and coding agents use the camera.",
+          "3k lets commands run by terminals and coding agents use the camera.",
         NSMicrophoneUsageDescription:
-          "ek lets commands run by terminals and coding agents use the microphone.",
+          "3k lets commands run by terminals and coding agents use the microphone.",
         NSAppleEventsUsageDescription:
-          "ek lets commands run by terminals and coding agents control other apps.",
+          "3k lets commands run by terminals and coding agents control other apps.",
         NSSpeechRecognitionUsageDescription:
-          "ek transcribes your dictation on this Mac when you choose Apple Speech.",
+          "3k transcribes your dictation on this Mac when you choose Apple Speech.",
         // macOS lists an app under Default web browser only when it opens web
         // pages as documents as well as http and https links (see protocols).
         CFBundleDocumentTypes: [
@@ -2930,7 +2930,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       },
       protocols: [
         {
-          name: "ek",
+          name: "3k",
           schemes: ["t3code", "t3code-dev"],
         },
         {
@@ -2980,10 +2980,10 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       icon: "icons",
       category: "Development",
       synopsis: "Desktop GUI for coding agents",
-      maintainer: "ek Tools <hello@t3.codes>",
+      maintainer: "3k Tools <hello@t3.codes>",
       protocols: [
         {
-          name: "ek",
+          name: "3k",
           schemes: ["t3code", "t3code-dev"],
         },
       ],
@@ -2998,7 +2998,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     if (buildConfig.publish) {
       buildConfig.appImage = {
         artifactName:
-          updateChannel === "nightly" ? "ek-Nightly-${arch}.${ext}" : "ek-${arch}.${ext}",
+          updateChannel === "nightly" ? "3k-Nightly-${arch}.${ext}" : "3k-${arch}.${ext}",
       };
     }
     buildConfig.deb = {
@@ -4103,10 +4103,10 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     private: true,
     packageManager: rootPackageJson.packageManager,
     description:
-      "ek is an open-source desktop app for coding agents. Work with your existing agent subscriptions, review code changes, and run commands in your projects. Connect from desktop, web, or mobile to continue working remotely.",
+      "3k is an open-source desktop app for coding agents. Work with your existing agent subscriptions, review code changes, and run commands in your projects. Connect from desktop, web, or mobile to continue working remotely.",
     license: "MIT",
     homepage: "https://t3.codes",
-    author: "ek Tools",
+    author: "3k Tools",
     main: "apps/desktop/dist-electron/boot.cjs",
     build: yield* createBuildConfig(
       options.platform,
@@ -4426,7 +4426,7 @@ const buildDesktopArtifactCli = Command.make("build-desktop-artifact", {
     Flag.optional,
   ),
 }).pipe(
-  Command.withDescription("Build a desktop artifact for ek."),
+  Command.withDescription("Build a desktop artifact for 3k."),
   Command.withHandler((input) => Effect.flatMap(resolveBuildOptions(input), buildDesktopArtifact)),
 );
 

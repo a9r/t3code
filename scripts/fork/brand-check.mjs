@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// ek fork 品牌巡检：上游同步并跑完 apply-brand 后，找出新增或遗漏的品牌位置。
+// 3k fork 品牌巡检：上游同步并跑完 apply-brand 后，找出新增或遗漏的品牌位置。
 // 只扫描参与构建的源码目录；测试文件单独标记为 warning，因为其中可能有合法的旧品牌夹具。
 
 import { CHECK_ROOTS, PATTERNS, TEST_FILE, isAllowed, walk } from "./brand-rules.mjs";
