@@ -19,12 +19,6 @@ const runtimeVersionPolicy =
 const personalTeamBundleIdentifier = repoEnv.T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID?.trim();
 const IOS_BUNDLE_IDENTIFIER_PATTERN = /^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/;
 
-// Compiled into the native project. Without a relay, Observe's native side could dispatch to
-// Expo's own ingest before observe.ts turns it off; `.invalid` never resolves (RFC 6761).
-const observeEndpointUrl = repoEnv.T3CODE_RELAY_URL?.trim()
-  ? new URL("/v1/mobile/observe", repoEnv.T3CODE_RELAY_URL.trim()).toString()
-  : "https://observe.invalid";
-
 const fromRepoRoot = (relativePath: string) => `../../${relativePath}`;
 const androidAdaptiveForeground = "./assets/android-icon-foreground.png";
 
@@ -502,13 +496,6 @@ const config: ExpoConfig = {
       tracesUrl: repoEnv.EXPO_PUBLIC_OTLP_TRACES_URL ?? null,
       tracesDataset: repoEnv.EXPO_PUBLIC_OTLP_TRACES_DATASET ?? null,
       tracesToken: repoEnv.EXPO_PUBLIC_OTLP_TRACES_TOKEN ?? null,
-    },
-    eas: {
-      // expo-observe 的 Android 模块在 OnCreate 里 checkNotNull(projectId)，缺了会抛异常，
-      // 整个 JS bundle 注册不上、应用直接崩。这个占位值不是任何真实 EAS 项目；
-      // 数据出口由下面的 endpointUrl 拦住，OTA 也已在 updates 里关掉。
-      projectId: "00000000-0000-4000-8000-000000000000",
-      observe: { endpointUrl: observeEndpointUrl },
     },
   },
   // 上游的 EAS 账号；3k 构建在本机完成，不需要。
