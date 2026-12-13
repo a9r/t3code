@@ -563,8 +563,8 @@ export const runUpstreamUpdate = Effect.fn("cli.update.runUpstream")(function* (
       : executableCurrent
         ? `Updating the background service ${serviceVersion ?? "(unknown version)"} -> ${targetVersion} (${targetChannel}).`
         : alreadyOnDisk
-          ? "Switching T3 Code"
-          : "Updating T3 Code",
+          ? "Switching 3k"
+          : "Updating 3k",
     executableCurrent
       ? ""
       : `${currentVersion} → ${targetVersion}${targetChannel === "stable" ? "" : ` (${targetChannel})`}`,
@@ -572,7 +572,7 @@ export const runUpstreamUpdate = Effect.fn("cli.update.runUpstream")(function* (
   let restartService = false;
   if (serviceInstalled && !serviceCurrent) {
     yield* Console.log(
-      "  A background service is installed for this T3 home. Restarting it interrupts anything running in it: agent turns, terminals, remote clients.",
+      "  A background service is installed for this 3k home. Restarting it interrupts anything running in it: agent turns, terminals, remote clients.",
     );
     if (input.assumeYes) {
       restartService = true;
@@ -724,7 +724,7 @@ export const runUpstreamUpdate = Effect.fn("cli.update.runUpstream")(function* (
     });
   }
 
-  progress.success(`Installed T3 Code ${targetVersion}`);
+  progress.success(`Installed 3k ${targetVersion}`);
   if (Option.isSome(repointed)) {
     yield* Console.log("  Run t3 to get started.\n");
   } else {
@@ -754,7 +754,7 @@ export const runUpstreamUpdate = Effect.fn("cli.update.runUpstream")(function* (
     );
   } else if (status.installed && status.installedBaseDir === undefined) {
     yield* Console.log(
-      `  A background service definition was found, but its T3 home could not be determined, so it was left unchanged. Check ${status.unitPath}.`,
+      `  A background service definition was found, but its 3k home could not be determined, so it was left unchanged. Check ${status.unitPath}.`,
     );
   } else if (status.installed && !servesThisHome) {
     yield* Console.log(

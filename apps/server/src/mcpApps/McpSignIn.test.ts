@@ -30,9 +30,9 @@ const input = { threadId, providerThreadId, server: McpServerName.make("logs") }
 
 const harness = (options: {
   readonly enabled: boolean;
-  /** T3's discovery finds no OAuth sign-in for the server. */
+  /** 3k's discovery finds no OAuth sign-in for the server. */
   readonly t3CantSignIn?: boolean;
-  /** T3 refused where the server sends its sign-in. */
+  /** 3k refused where the server sends its sign-in. */
   readonly untrusted?: boolean;
   /** Settings no longer have the server the route was recorded for. */
   readonly removed?: boolean;
@@ -155,7 +155,7 @@ const harness = (options: {
 
 const callbackUrl = "http://127.0.0.1:4000/callback?code=c";
 
-it.effect("signs a gateway server in through T3, then reopens the idle agent through it", () =>
+it.effect("signs a gateway server in through 3k, then reopens the idle agent through it", () =>
   Effect.gen(function* () {
     // Routed when the session started, or added after it and so not routed yet.
     for (const unrouted of [false, true]) {
@@ -171,7 +171,7 @@ it.effect("signs a gateway server in through T3, then reopens the idle agent thr
   }),
 );
 
-it.effect("keeps the agent's own sign-in when Labs is off or T3 can't sign the server in", () =>
+it.effect("keeps the agent's own sign-in when Labs is off or 3k can't sign the server in", () =>
   Effect.gen(function* () {
     for (const options of [{ enabled: false }, { enabled: true, t3CantSignIn: true }]) {
       const { calls, signIn } = harness(options);
@@ -188,7 +188,7 @@ it.effect("keeps the agent's own sign-in when Labs is off or T3 can't sign the s
 
 it.effect("finishes a sign-in only with the owner that started it", () =>
   Effect.gen(function* () {
-    // Without a T3 start, a pasted address goes to the agent, never to T3's OAuth.
+    // Without a 3k start, a pasted address goes to the agent, never to 3k's OAuth.
     const unstarted = harness({ enabled: true });
     yield* (yield* unstarted.signIn).complete({ ...input, callbackUrl });
     assert.deepStrictEqual(unstarted.calls.t3Completed, []);
@@ -196,7 +196,7 @@ it.effect("finishes a sign-in only with the owner that started it", () =>
   }),
 );
 
-it.effect("never falls back to the agent when T3 refused to trust the sign-in server", () =>
+it.effect("never falls back to the agent when 3k refused to trust the sign-in server", () =>
   Effect.gen(function* () {
     const { calls, signIn } = harness({ enabled: true, untrusted: true });
     const error = yield* Effect.flip((yield* signIn).start(input));
@@ -207,7 +207,7 @@ it.effect("never falls back to the agent when T3 refused to trust the sign-in se
 
 it.effect("checks the server against current settings, and spares a session already routed", () =>
   Effect.gen(function* () {
-    // Removed since the route was recorded: T3 no longer signs it in; the agent's own card does.
+    // Removed since the route was recorded: 3k no longer signs it in; the agent's own card does.
     const removed = harness({ enabled: true, removed: true });
     const started = yield* (yield* removed.signIn).start(input);
     assert.strictEqual(started.authorizationUrl, "https://agent.example/authorize");
@@ -252,7 +252,7 @@ const toolsHarness = (
     >["projectSettingsOverrides"];
   } = {},
 ) => {
-  // `old` is switched off in settings but still holds T3's sign-in.
+  // `old` is switched off in settings but still holds 3k's sign-in.
   // Grants by server name and configured client, as the real store matches them.
   const grantOf = (server: ResolvedMcpServer) =>
     `${server.name}\n${server.transport.type === "http" ? (server.transport.oauth?.clientId ?? "") : ""}`;
@@ -394,7 +394,7 @@ it.effect("lists the environment's servers for the gateway without a secret", ()
   }),
 );
 
-it.effect("signs a server in and out from Settings, and only while T3 can serve it", () =>
+it.effect("signs a server in and out from Settings, and only while 3k can serve it", () =>
   Effect.gen(function* () {
     const { calls, signIn } = toolsHarness(true);
     const service = yield* signIn;

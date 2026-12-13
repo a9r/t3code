@@ -28,7 +28,7 @@
     <path d="M67.16110134228188 93.08187919463087V37.0H77.91076577181208V66.76241610738255L90.49667181208054 52.45503355704698H103.7329134228188L89.84633624161074 67.2979865771812L104.72754429530201 93.08187919463087H93.13626912751678L82.92217516778524 74.83422818791946L77.91076577181208 80.0751677852349V93.08187919463087Z" transform="translate(50.7 0)"/>
   </svg>
   <text x="608" y="38" fill="#C3C8E5" font-family="Helvetica" font-size="9" font-weight="400" text-anchor="end">NIGHTLY</text>
-  <text x="320" y="104" fill="#edf0ff" font-family="Helvetica" font-size="23" font-weight="700" text-anchor="middle">Drag T3 Code into Applications.</text>
+  <text x="320" y="104" fill="#edf0ff" font-family="Helvetica" font-size="23" font-weight="700" text-anchor="middle">Drag 3k into Applications.</text>
   <path d="M270 204Q320 179 370 204M358 190L370 204L351 209" stroke="#ECEDFF" stroke-width="2.2" fill="none" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="320" y="367" fill="#D0CFE6" font-family="Helvetica" font-size="12" font-weight="400" text-anchor="middle">Once copied, open it from Applications.</text>
 </svg>

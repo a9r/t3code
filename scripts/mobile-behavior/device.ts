@@ -1,6 +1,6 @@
 // oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-json-in-effect -- drives agent-device and the Hermes inspector; the probe types its own JSON.
 /**
- * One simulator, driven two ways: T3's `agent-device` CLI for real touches and system actions,
+ * One simulator, driven two ways: 3k's `agent-device` CLI for real touches and system actions,
  * and the dev-only behavior probe (`apps/mobile/src/features/development/behavior-probe.ts`)
  * through Metro's Hermes inspector for exact app state.
  */
@@ -30,7 +30,7 @@ export class DeviceError extends Schema.TaggedError<DeviceError>()("DeviceError"
   cause: Schema.optional(Schema.Defect()),
 }) {}
 
-export const APP_ID = "com.t3tools.t3code.dev";
+export const APP_ID = "com.ek.app.dev";
 export const SCHEME = "t3code-dev";
 
 export interface ProbeState {

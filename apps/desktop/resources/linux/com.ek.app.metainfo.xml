@@ -3,14 +3,14 @@
   <id>com.ek.app</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
-  <name>ek</name>
+  <name>3k</name>
   <summary>Desktop GUI for coding agents</summary>
   <developer id="com.t3tools">
-    <name>ek Tools Inc.</name>
+    <name>3k Tools Inc.</name>
   </developer>
   <description>
     <p>
-      ek is an open-source desktop app for coding agents. Work with your
+      3k is an open-source desktop app for coding agents. Work with your
       existing agent subscriptions, review code changes, and run commands in
       your projects.
     </p>

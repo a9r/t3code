@@ -12,7 +12,7 @@ export function T3Wordmark(props: {
   const aspectRatio = 90.0622 / 56.96;
   return (
     <Svg
-      accessibilityLabel="T3"
+      accessibilityLabel="3k"
       height={props.height}
       width={props.height * aspectRatio}
       viewBox="65.3653 37 90.0622 56.96"
